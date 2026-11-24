@@ -84,14 +84,17 @@ if ! command -v tree-sitter >/dev/null 2>&1; then
   # LLVM / Clang deps (safe if already installed)
   sudo dnf install -y clang clang-devel llvm llvm-devel clang-libs
 
-  # Install Rust if missing
-  if ! command -v cargo >/dev/null 2>&1; then
-    curl https://sh.rustup.rs -sSf | sh -s -- -y
-    source "$HOME/.cargo/env"
+  # Use a rustup-managed toolchain: the dnf rust package lags behind what
+  # tree-sitter-cli requires, so checking for `cargo` alone isn't enough.
+  if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
   fi
+  source "$HOME/.cargo/env"
+  rustup toolchain install stable --profile minimal
+  rustup default stable
 
-  # Install tree-sitter CLI
-  cargo install tree-sitter-cli
+  # Install tree-sitter CLI (nvim-treesitter main needs a recent version)
+  cargo +stable install --locked tree-sitter-cli
 fi
 
 log "compile stow"
