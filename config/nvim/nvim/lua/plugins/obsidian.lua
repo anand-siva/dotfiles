@@ -20,8 +20,9 @@ return {
         { name = "vault", path = "~/obsidian" },
       },
 
-      -- Default location for new notes (ObsidianNew, link-follow creation, etc.)
-      notes_subdir = "notes",
+      -- New notes (ObsidianNew, link-follow creation, etc.) start at the vault/repo root,
+      -- not the current note's folder. Type "aws/SSL Setup" to put one in a folder.
+      new_notes_location = "notes_subdir",
 
       -- Daily notes
       daily_notes = {
@@ -29,6 +30,14 @@ return {
         date_format = "%Y-%m-%d",
         alias_format = "%B %-d, %Y",
       },
+
+      -- Name new notes after their title ("SSL Setup.md") instead of a random ID
+      note_id_func = function(title)
+        if title ~= nil and title ~= "" then
+          return title
+        end
+        return require("obsidian.util").zettel_id()
+      end,
 
       -- Use Obsidian-style [[wikilinks]]
       preferred_link_style = "wiki",
@@ -73,7 +82,29 @@ return {
       map("<leader>oy", "<cmd>ObsidianYesterday<CR>", "Obsidian: Yesterday")
       map("<leader>ot", "<cmd>ObsidianTomorrow<CR>", "Obsidian: Tomorrow")
 
-      map("<leader>on", "<cmd>ObsidianNew<CR>", "Obsidian: New note")
+      -- New note: paths are relative to the vault/repo root, and so is <Tab> completion
+      local vault = vim.fs.normalize(opts.workspaces[1].path)
+      _G.obsidian_vault_complete = function(arglead)
+        return vim.tbl_map(function(p)
+          return p:sub(#vault + 2)
+        end, vim.fn.getcompletion(vault .. "/" .. arglead, "file"))
+      end
+
+      map("<leader>on", function()
+        local input = vim.trim(vim.fn.input({
+          prompt = "Note title or path: ",
+          completion = "customlist,v:lua.obsidian_vault_complete",
+        }))
+        if input == "" then
+          return
+        end
+        -- A full path inside the vault (/Users/.../obsidian/aws/Note) becomes aws/Note
+        input = vim.fs.normalize(input)
+        if vim.startswith(input, vault .. "/") then
+          input = input:sub(#vault + 2)
+        end
+        vim.cmd({ cmd = "ObsidianNew", args = { input } })
+      end, "Obsidian: New note")
       map("<leader>oq", "<cmd>ObsidianQuickSwitch<CR>", "Obsidian: Quick switch")
 
       map("<leader>ob", "<cmd>ObsidianBacklinks<CR>", "Obsidian: Backlinks")
