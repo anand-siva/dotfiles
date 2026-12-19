@@ -107,6 +107,7 @@ alias vi="nvim"
 alias vim="nvim"
 alias g="git"
 alias c="clear"
+alias pm="podman"
 
 # ---- Your custom exports go here ----
 export GPG_TTY=$(tty)

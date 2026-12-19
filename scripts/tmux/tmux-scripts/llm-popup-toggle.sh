@@ -26,6 +26,10 @@ if [[ -z "$assistant_cmd" ]]; then
   exit 127
 fi
 printf -v assistant_shell_cmd 'exec %q' "$assistant_cmd"
+# Keep Codex output in tmux scrollback.
+if [[ "$LLM_ASSISTANT" == codex ]]; then
+  assistant_shell_cmd+=" --no-alt-screen"
+fi
 
 # If we're already in a popup session (named "popup-*"), toggle within it.
 if [[ "$session_name" == popup-* ]]; then
